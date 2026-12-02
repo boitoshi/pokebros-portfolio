@@ -7,10 +7,13 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import cast
 
+import pytest
+
 from collectors import embed_generator as embed_generator_module
 from collectors.db_writer import DbWriter
 from collectors.embed_generator import EmbedGenerator
 from collectors.template_engine import MarkdownTemplateEngine
+from collectors.topic_candidates import render_topics_markdown
 from collectors.wp_publisher import WpPublisher, compose_monthly_blog_content
 
 
@@ -282,10 +285,23 @@ def test_blog_template_treats_generated_markup_as_plain_text() -> None:
     assert "pokebros-monthly-section" not in blocks
 
 
-def test_wp_publisher_uses_interleaved_monthly_sections(monkeypatch) -> None:
+@pytest.mark.parametrize("has_topics", [False, True])
+@pytest.mark.parametrize("has_stock_comments", [False, True])
+def test_wp_publisher_uses_interleaved_monthly_sections(
+    monkeypatch, has_topics: bool, has_stock_comments: bool
+) -> None:
     template_dir = Path(__file__).resolve().parents[1] / "templates"
     engine = MarkdownTemplateEngine(str(template_dir))
-    markdown_content = engine.render("blog_template.md", _blog_report_data())
+    report_data = _blog_report_data()
+    if not has_stock_comments:
+        report_data["ai_comments"]["stock_comments"] = {}
+    candidates = (
+        [{"title": "買付の記録", "fact": "<div>6,764円</div>"}] if has_topics else []
+    )
+    report_data["topics"] = render_topics_markdown(candidates)
+    markdown_content = engine.render("blog_template.md", report_data)
+    assert ("start:native-topics" in markdown_content) == has_topics
+    assert ("end:native-topics" in markdown_content) == has_topics
     fragment = _render_fragment(engine)
     posted: dict = {}
 
@@ -311,8 +327,10 @@ def test_wp_publisher_uses_interleaved_monthly_sections(monkeypatch) -> None:
 
     content = str(posted["content"])
     assert content.count("<!-- wp:html -->") == 4
-    assert content.index('id="pf-stock-1"') < content.index("任天堂の振り返り")
-    assert content.index("任天堂の振り返り") < content.index('id="pf-stock-2"')
+    if has_stock_comments:
+        assert content.index('id="pf-stock-1"') < content.index("任天堂の振り返り")
+        assert content.index("任天堂の振り返り") < content.index('id="pf-stock-2"')
+    assert content.index("関連リンク") < content.rindex("<script>")
     assert content.rstrip().endswith("<!-- /wp:html -->")
 
     posted.clear()
@@ -323,4 +341,21 @@ def test_wp_publisher_uses_interleaved_monthly_sections(monkeypatch) -> None:
     native_only_content = str(posted["content"])
     assert "pokebros-monthly-section" not in native_only_content
     assert "今月の全体コメントです。" in native_only_content
-    assert "任天堂の個別コメントです。" in native_only_content
+    assert "<!-- wp:html -->" not in native_only_content
+    for blocks in (content, native_only_content):
+        assert ("任天堂の個別コメントです。" in blocks) == has_stock_comments
+        assert ("トピックス候補" in blocks) == has_topics
+        if has_topics:
+            heading = (
+                '<!-- wp:heading {"level":3} -->\n'
+                '<h3 class="wp-block-heading">買付の記録</h3>'
+            )
+            assert blocks.count(heading) == 1
+            assert "<p>&lt;div&gt;6,764円&lt;/div&gt;</p>" in blocks
+            assert blocks.index("トピックス候補") < blocks.index("関連リンク")
+            if has_stock_comments:
+                assert blocks.index("DeNAの個別コメントです。") < blocks.index(
+                    "トピックス候補"
+                )
+    if has_topics:
+        assert content.index('id="pf-stock-2"') < content.index("トピックス候補")

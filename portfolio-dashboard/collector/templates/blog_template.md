@@ -17,6 +17,13 @@
 <!-- pokebros-monthly-section:end:native-stock:{{ holding.symbol }} -->
 {% endif %}
 {% endfor %}
+{% if topics is defined and topics %}
+<!-- pokebros-monthly-section:start:native-topics -->
+## トピックス候補
+
+{{ topics }}
+<!-- pokebros-monthly-section:end:native-topics -->
+{% endif %}
 <!-- pokebros-monthly-section:start:native-tail -->
 ## 関連リンク
 
