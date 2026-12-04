@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import threading
 import time
@@ -84,8 +85,13 @@ _CATEGORIES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
         ),
     ),
 )
+# EDGAR の 8-K Item 2.02（業績と財政状態の開示）。四半期決算以外にも使われるので
+# 「決算短信」とは呼ばない。タイトル分類では使わない
+_RESULTS_CATEGORY = ("results", "業績開示")
 _CATEGORY_LABELS = {key: label for key, label, _ in _CATEGORIES}
+_CATEGORY_LABELS[_RESULTS_CATEGORY[0]] = _RESULTS_CATEGORY[1]
 _CATEGORY_RANK = {key: index for index, (key, _, _) in enumerate(_CATEGORIES)}
+_CATEGORY_RANK[_RESULTS_CATEGORY[0]] = len(_CATEGORY_RANK)
 
 
 def classify_title(title: str) -> str | None:
@@ -109,23 +115,44 @@ def _default_fetch_json(
     requests の timeout は無通信の時間にしか効かず、少しずつ届く応答では
     合計時間が延び続ける（本文の読み取り中は期限を確かめる機会も来ない）。
     そこで取得を daemon スレッドで動かし、呼び出し側は期限までしか待たない。
-    期限を過ぎたスレッドは放置するが、daemon なのでバッチの終了は妨げない。
+    期限を過ぎたら中止の印を立てて接続を閉じ、裏で受信が続かないようにする
+    （e2-micro で打ち切った取得が並行して残り、後続のブログ生成と競合しないため）。
     """
     limit = min(REQUEST_TIMEOUT_SECONDS, timeout)
     result: dict[str, Any] = {}
+    holder: dict[str, requests.Response] = {}
+    cancelled = threading.Event()
 
     def work() -> None:
         try:
-            response = requests.get(url, headers=dict(headers or {}), timeout=limit)
-            response.raise_for_status()
-            result["data"] = response.json()
+            response = requests.get(
+                url, headers=dict(headers or {}), timeout=limit, stream=True
+            )
+            holder["response"] = response
+            with response:
+                if cancelled.is_set():
+                    return
+                response.raise_for_status()
+                chunks: list[bytes] = []
+                for chunk in response.iter_content(chunk_size=8192):
+                    if cancelled.is_set():
+                        return
+                    chunks.append(chunk)
+            result["data"] = json.loads(b"".join(chunks))
         except BaseException as error:  # スレッド外で投げ直す
-            result["error"] = error
+            if not cancelled.is_set():
+                result["error"] = error
 
     worker = threading.Thread(target=work, name="topic-news-fetch", daemon=True)
     worker.start()
     worker.join(limit)
     if worker.is_alive():
+        cancelled.set()
+        response = holder.get("response")
+        if response is not None:
+            # 受信中の読み取りを接続ごと止める（スレッドは例外で抜ける）
+            response.close()
+        worker.join(1.0)
         raise TimeoutError(f"{limit:g}秒以内に応答を読み終えられませんでした")
     if "error" in result:
         raise result["error"]
@@ -273,9 +300,9 @@ def _edgar_disclosures(
                 "source": "edgar",
                 "entry": entry,
                 "date": filed_day.isoformat(),
-                "title": "Form 8-K Item 2.02（決算発表）",
+                "title": "Form 8-K Item 2.02（業績に関する開示）",
                 "url": url,
-                "category": "earnings",
+                "category": _RESULTS_CATEGORY[0],
             }
         )
     if dates and min(dates) >= prefix + "01":
@@ -357,6 +384,8 @@ def _labels(categories: set[str]) -> str:
 def _question(categories: set[str]) -> str:
     if "earnings" in categories:
         return "今回の決算で気になった点は何でしたか？"
+    if _RESULTS_CATEGORY[0] in categories:
+        return "今回の業績開示で気になった点は何でしたか？"
     if "important" in categories:
         return "この発表をどう受け止めましたか？"
     return ""

@@ -151,9 +151,11 @@ def test_november_holdings_have_exactly_four_disclosure_candidates() -> None:
     assert not any("補足説明" in i["text"] for i in dena_deals["items"])
     assert any("公開買付け" in i["text"] for i in dena_deals["items"])
     assert any("Nagisa" in i["text"] for i in dena_deals["items"])
+    assert nvda["title"] == "エヌビディアの開示（業績開示）"
+    assert nvda["question"] == "今回の業績開示で気になった点は何でしたか？"
     assert nvda["items"] == [
         {
-            "text": "Form 8-K Item 2.02（決算発表）",
+            "text": "Form 8-K Item 2.02（業績に関する開示）",
             "url": (
                 "https://www.sec.gov/Archives/edgar/data/1045810/"
                 "000104581026000088/nvda-20261117.htm"
@@ -268,39 +270,52 @@ def test_each_request_gets_the_remaining_time_as_its_timeout() -> None:
     assert fetch.timeouts[1] == 89
 
 
-def test_default_fetch_gives_up_at_the_limit_even_while_the_body_is_arriving(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    # 本文が少しずつ届き続ける応答（requests の timeout は発火しない）を打ち切る
-    release = threading.Event()
+class _StreamResponse:
+    """requests.Response の代わり。本文を chunks から返し、close を記録する。"""
 
-    def trickling_get(*_args, **_kwargs):
-        release.wait(5)  # 応答が終わらない状態を模す
-        raise AssertionError("期限で打ち切られず、最後まで待ってしまった")
-
-    monkeypatch.setattr(topic_news.requests, "get", trickling_get)
-    started = time.monotonic()
-    try:
-        with pytest.raises(TimeoutError):
-            topic_news._default_fetch_json(
-                "https://example.invalid/x.json", timeout=0.2
-            )
-        assert time.monotonic() - started < 2
-    finally:
-        release.set()
-
-
-class _JsonResponse:
-    def __init__(self, data: object, error: Exception | None = None) -> None:
-        self.data = data
+    def __init__(self, chunks, error: Exception | None = None, block=None) -> None:
+        self.chunks = chunks
         self.error = error
+        self.block = block  # 設定すると、close されるまで本文の途中で止まる
+        self.closed = threading.Event()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args) -> None:
+        self.close()
+
+    def close(self) -> None:
+        self.closed.set()
 
     def raise_for_status(self) -> None:
         if self.error:
             raise self.error
 
-    def json(self) -> object:
-        return self.data
+    def iter_content(self, chunk_size: int):
+        yield from self.chunks
+        if self.block is not None:
+            # 少しずつ届き続ける本文。接続が閉じられるまで次のチャンクが来ない
+            self.closed.wait(5)
+            raise ConnectionError("接続が閉じられました")
+
+
+def test_default_fetch_gives_up_and_closes_the_connection_at_the_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 本文が届き続ける応答（requests の timeout は発火しない）を期限で打ち切り、
+    # 裏で受信が続かないよう接続を閉じる
+    response = _StreamResponse([b'{"items": '], block=True)
+    monkeypatch.setattr(topic_news.requests, "get", lambda *_a, **_k: response)
+    started = time.monotonic()
+    with pytest.raises(TimeoutError):
+        topic_news._default_fetch_json("https://example.invalid/x.json", timeout=0.2)
+    assert time.monotonic() - started < 2
+    assert response.closed.is_set()
+    alive = [t for t in threading.enumerate() if t.name == "topic-news-fetch"]
+    for thread in alive:
+        thread.join(2)
+    assert not any(t.is_alive() for t in alive)
 
 
 def test_default_fetch_reads_json_within_the_limit(
@@ -310,13 +325,14 @@ def test_default_fetch_reads_json_within_the_limit(
 
     def fake_get(*_args, **kwargs):
         calls.append(kwargs)
-        return _JsonResponse({"items": []})
+        return _StreamResponse([b'{"items": ', b"[]}"])
 
     monkeypatch.setattr(topic_news.requests, "get", fake_get)
     assert topic_news._default_fetch_json("https://example.invalid/x.json") == {
         "items": []
     }
     assert calls[0]["timeout"] == 10
+    assert calls[0]["stream"] is True
 
 
 def test_default_fetch_reraises_http_errors_in_the_caller(
@@ -324,9 +340,7 @@ def test_default_fetch_reraises_http_errors_in_the_caller(
 ) -> None:
     error = topic_news.requests.HTTPError("503")
     monkeypatch.setattr(
-        topic_news.requests,
-        "get",
-        lambda *_args, **_kwargs: _JsonResponse(None, error),
+        topic_news.requests, "get", lambda *_a, **_k: _StreamResponse([], error)
     )
     with pytest.raises(topic_news.requests.HTTPError):
         topic_news._default_fetch_json("https://example.invalid/x.json")
@@ -336,7 +350,7 @@ def test_default_fetch_rejects_non_object_json(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        topic_news.requests, "get", lambda *_args, **_kwargs: _JsonResponse([1])
+        topic_news.requests, "get", lambda *_a, **_k: _StreamResponse([b"[1]"])
     )
     with pytest.raises(ValueError):
         topic_news._default_fetch_json("https://example.invalid/x.json")
