@@ -128,10 +128,10 @@ def compose_monthly_blog_content(
     }
     if not native_stock_codes.issubset(stock_codes):
         raise ValueError("対応する銘柄カードがない振り返りがあります")
-    allowed_native = required_native | {
+    allowed_native = required_native | {"native-topics"} | {
         f"native-stock:{code}" for code in native_stock_codes
     }
-    if set(native_by_id) != allowed_native:
+    if not native_by_id.keys() <= allowed_native:
         raise ValueError("月次ブログMarkdownに未対応のセクションがあります")
 
     blocks = [_html_block(html_by_id["html-overview"])]
@@ -147,6 +147,10 @@ def compose_monthly_blog_content(
         )
         if comment_block:
             blocks.append(comment_block)
+
+    topics_block = _to_gutenberg(native_by_id.get("native-topics", ""))
+    if topics_block:
+        blocks.append(topics_block)
 
     tail_block = _to_gutenberg(native_by_id["native-tail"])
     if tail_block:

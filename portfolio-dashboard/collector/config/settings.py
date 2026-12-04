@@ -47,6 +47,9 @@ BLOG_EMBED_ENABLED = os.getenv("BLOG_EMBED_ENABLED", "true").lower() == "true"
 # AI コメント強制再生成フラグ（true のとき既存 DB コメントを無視して再生成）
 AI_COMMENTS_FORCE = os.getenv("AI_COMMENTS_FORCE", "false").lower() == "true"
 
+# DB 由来のトピックス候補をブログ下書きに差し込む
+TOPICS_ENABLED = os.getenv("TOPICS_ENABLED", "false").lower() == "true"
+
 # 対応通貨設定
 CURRENCY_SETTINGS = {
     "supported_currencies": ["USD", "HKD", "EUR", "GBP"],

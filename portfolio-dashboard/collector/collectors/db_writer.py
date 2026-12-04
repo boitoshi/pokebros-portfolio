@@ -93,6 +93,16 @@ class DbWriter:
         )
         self.conn.commit()
 
+    def get_dividends_for_month(self, year: int, month: int) -> list[dict]:
+        """指定月の受取配当を日付・銘柄順で返す。"""
+        cursor = self.conn.cursor()
+        cursor.row_factory = sqlite3.Row
+        rows = cursor.execute(
+            "SELECT * FROM dividends WHERE date LIKE ? ORDER BY date, code",
+            (f"{year:04d}-{month:02d}-%",),
+        )
+        return [dict(row) for row in rows]
+
     def get_dividend_keys(self) -> set[tuple[str, str]]:
         """dividends テーブルに既に存在する (date, code) の組を取得する。
 

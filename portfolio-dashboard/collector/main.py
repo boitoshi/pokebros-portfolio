@@ -22,6 +22,7 @@ from collectors.sheets_sync import SheetsSync
 from collectors.stock_collector import StockDataCollector
 from collectors.stock_utils import is_foreign_stock
 from collectors.template_engine import MarkdownTemplateEngine
+from collectors.topic_candidates import detect_db_topics, render_topics_markdown
 from config.settings import (
     AI_COMMENTS_ENABLED,
     AI_COMMENTS_FORCE,
@@ -31,6 +32,7 @@ from config.settings import (
     GOOGLE_APPLICATION_CREDENTIALS,
     SHEETS_IMPERSONATE_SA,
     SPREADSHEET_ID,
+    TOPICS_ENABLED,
     WP_APP_PASSWORD,
     WP_CATEGORY_IDS,
     WP_PUBLISH_ENABLED,
@@ -138,6 +140,17 @@ class PortfolioDataCollector:
             )
             print("  ブログ埋め込みエクスポート: 有効")
 
+    def _resolve_topics(self, report_data: dict, year: int, month: int) -> None:
+        """有効時のみ DB から候補を再計算し、失敗時は候補なしで続ける。"""
+        if not TOPICS_ENABLED:
+            return
+        try:
+            candidates = detect_db_topics(report_data, self.db_writer, year, month)
+            report_data["topics"] = render_topics_markdown(candidates)
+        except Exception as e:
+            report_data.pop("topics", None)
+            print(f"  トピックス候補の生成に失敗しました（{year}-{month:02d}）: {e}")
+
     def collect_and_publish(self, year: int, month: int) -> bool:
         """月次バッチ: データ収集 → ブログ生成
 
@@ -181,6 +194,7 @@ class PortfolioDataCollector:
         report_data = self.report_generator.get_monthly_report_data(year, month)
         output_path = None
         if report_data:
+            self._resolve_topics(report_data, year, month)
             markdown_text = self.template_engine.render("blog_template.md", report_data)
             os.makedirs(OUTPUT_DIR, exist_ok=True)
             output_path = os.path.join(OUTPUT_DIR, f"blog_draft_{year}_{month:02d}.md")
@@ -1112,6 +1126,7 @@ class PortfolioDataCollector:
                     "intro": existing.get(("", "intro")),
                 }
 
+        self._resolve_topics(report_data, year, month)
         markdown_text = self.template_engine.render(
             "blog_template.md", report_data
         )
