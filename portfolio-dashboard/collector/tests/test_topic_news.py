@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from collectors import topic_news
 from collectors.topic_candidates import (
     order_topics,
     render_topics_markdown,
@@ -40,9 +41,11 @@ class FakeFetch:
     def __init__(self, overrides: dict | None = None) -> None:
         self.overrides = overrides or {}
         self.calls: list[tuple[str, dict | None]] = []
+        self.timeouts: list[float] = []
 
-    def __call__(self, url: str, *, headers=None) -> dict:
+    def __call__(self, url: str, *, headers=None, timeout: float = 10) -> dict:
         self.calls.append((url, dict(headers) if headers else None))
+        self.timeouts.append(timeout)
         if url in self.overrides:
             value = self.overrides[url]
             if isinstance(value, Exception):
@@ -231,6 +234,113 @@ def test_overall_timeout_skips_remaining_sources_and_reports_them() -> None:
     assert any(c["kind"] == "disclosure" for c in candidates)
 
 
+def test_deadline_is_rechecked_after_the_interval_sleep() -> None:
+    # 上限の確認時点では残り時間があっても、待機で上限を超えたら取得しない
+    now = [0.0]
+
+    def sleep(seconds: float) -> None:
+        now[0] += seconds
+
+    fetch = FakeFetch()
+    candidates = _detect(
+        fetch=fetch,
+        clock=lambda: now[0],
+        sleep=sleep,
+        total_timeout=1.5,
+        request_interval=1.0,
+    )
+    assert len(fetch.calls) == 2
+    (notice,) = [c for c in candidates if c["kind"] == "source_notice"]
+    assert any("時間上限" in i["text"] for i in notice["items"])
+
+
+def test_each_request_gets_the_remaining_time_as_its_timeout() -> None:
+    now = [0.0]
+
+    def sleep(seconds: float) -> None:
+        now[0] += seconds
+
+    fetch = FakeFetch()
+    _detect(fetch=fetch, clock=lambda: now[0], sleep=sleep, total_timeout=90)
+    assert fetch.timeouts[0] == 90
+    assert fetch.timeouts[1] == 89
+
+
+def test_default_fetch_stops_a_response_that_trickles_past_the_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # requests の timeout は無通信の時間にしか効かない。少しずつ届く応答も合計で打ち切る
+    now = [0.0]
+
+    class TrickleResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args) -> None:
+            return None
+
+        def raise_for_status(self) -> None:
+            return None
+
+        def iter_content(self, chunk_size: int):
+            for _ in range(100):
+                now[0] += 1.0
+                yield b" "
+
+    monkeypatch.setattr(topic_news.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(
+        topic_news.requests, "get", lambda *_args, **_kwargs: TrickleResponse()
+    )
+    with pytest.raises(TimeoutError):
+        topic_news._default_fetch_json("https://example.invalid/x.json", timeout=5)
+
+
+def test_default_fetch_reads_json_within_the_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args) -> None:
+            return None
+
+        def raise_for_status(self) -> None:
+            return None
+
+        def iter_content(self, chunk_size: int):
+            yield b'{"items": '
+            yield b"[]}"
+
+    calls: list[dict] = []
+
+    def fake_get(*_args, **kwargs):
+        calls.append(kwargs)
+        return Response()
+
+    monkeypatch.setattr(topic_news.requests, "get", fake_get)
+    assert topic_news._default_fetch_json("https://example.invalid/x.json") == {
+        "items": []
+    }
+    assert calls[0]["stream"] is True
+    assert calls[0]["timeout"] == 10
+
+
+def test_bad_port_url_drops_only_that_disclosure() -> None:
+    bad = _tdnet_row("2026-11-05 15:30:00", "配当予想の修正について")
+    bad["Tdnet"]["document_url"] = "https://www.release.tdnet.info:99999/inbs/1.pdf"
+    good = _tdnet_row("2026-11-06 15:30:00", "決算短信〔日本基準〕(連結)")
+    data = {"total_count": 2, "items": [bad, good]}
+    fetch = FakeFetch({TDNET_PREFIX + "7974.json?limit=300": data})
+    candidates = _detect(
+        report_data=_holdings(("7974.T", "任天堂")), fetch=fetch, watchlist=_single()
+    )
+    disclosures = [c for c in candidates if c["kind"] == "disclosure"]
+    assert [c["date"] for c in disclosures] == ["2026-11-06"]
+    (notice,) = [c for c in candidates if c["kind"] == "source_notice"]
+    assert any("許可外" in i["text"] for i in notice["items"])
+
+
 def test_requests_are_spaced_by_the_interval() -> None:
     sleeps: list[float] = []
     fetch = FakeFetch()
@@ -303,6 +413,8 @@ def test_disallowed_document_host_is_dropped_with_notice() -> None:
         "https://evil.example/a.pdf",
         "https://www.release.tdnet.info.evil.example/a.pdf",
         "https://user@www.release.tdnet.info/a.pdf",
+        "https://www.sec.gov:99999/a.htm",
+        "https://www.sec.gov:443/a.htm",
         "https://www.sec.gov/a b",
         "https://www.sec.gov/a)(b",
         "javascript:alert(1)",

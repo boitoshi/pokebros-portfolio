@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 from calendar import monthrange
 from collections.abc import Callable, Mapping
@@ -93,12 +94,29 @@ def classify_title(title: str) -> str | None:
     return None
 
 
-def _default_fetch_json(url: str, *, headers: Mapping[str, str] | None = None) -> dict:
-    response = requests.get(
-        url, headers=dict(headers or {}), timeout=REQUEST_TIMEOUT_SECONDS
-    )
-    response.raise_for_status()
-    data = response.json()
+def _default_fetch_json(
+    url: str,
+    *,
+    headers: Mapping[str, str] | None = None,
+    timeout: float = REQUEST_TIMEOUT_SECONDS,
+) -> dict:
+    """JSON を取得する。timeout は接続から本文の読み終わりまでの合計の上限（秒）。
+
+    requests の timeout は無通信の時間にしか効かず、少しずつ届く応答では
+    合計時間が延び続ける。本文を分割して読みながら期限を確かめて打ち切る。
+    """
+    limit = min(REQUEST_TIMEOUT_SECONDS, timeout)
+    deadline = time.monotonic() + limit
+    with requests.get(
+        url, headers=dict(headers or {}), timeout=limit, stream=True
+    ) as response:
+        response.raise_for_status()
+        chunks: list[bytes] = []
+        for chunk in response.iter_content(chunk_size=65536):
+            if time.monotonic() > deadline:
+                raise TimeoutError(f"{limit:g}秒以内に応答を読み終えられませんでした")
+            chunks.append(chunk)
+    data = json.loads(b"".join(chunks))
     if not isinstance(data, dict):
         raise ValueError("JSON の最上位がオブジェクトではありません")
     return data
@@ -250,16 +268,22 @@ def collect_disclosures(
             continue
         if requested:
             sleep(request_interval)
+        # 待機のあとにも残り時間を確かめ、各リクエストには残り時間を上限として渡す
+        remaining = total_timeout - (clock() - started)
+        if remaining <= 0:
+            skipped.append(f"{entry.name}（{entry.code}）")
+            continue
         requested = True
         try:
             if entry.source == "tdnet":
-                data = fetch(TDNET_LIST_URL.format(code=entry.code))
+                data = fetch(TDNET_LIST_URL.format(code=entry.code), timeout=remaining)
                 _tdnet_disclosures(entry, data, year, month, out)
             else:
                 assert entry.cik is not None
                 data = fetch(
                     EDGAR_SUBMISSIONS_URL.format(cik=entry.cik),
                     headers={"User-Agent": edgar_user_agent},
+                    timeout=remaining,
                 )
                 _edgar_disclosures(entry, data, year, month, out)
         except Exception as error:

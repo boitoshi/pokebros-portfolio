@@ -33,11 +33,13 @@ def safe_url(value: object) -> str | None:
         return None
     try:
         parts = urlsplit(value)
+        # port は範囲外の値で ValueError を投げるので、例外処理の中で読む
+        has_port = parts.port is not None
     except ValueError:
         return None
     if parts.scheme != "https" or parts.hostname not in ALLOWED_LINK_HOSTS:
         return None
-    if parts.username or parts.password or parts.port:
+    if parts.username or parts.password or has_port:
         return None
     return value
 
