@@ -117,6 +117,7 @@ def _default_fetch_json(
     そこで取得を daemon スレッドで動かし、呼び出し側は期限までしか待たない。
     期限を過ぎたら中止の印を立てて接続を閉じ、裏で受信が続かないようにする
     （e2-micro で打ち切った取得が並行して残り、後続のブログ生成と競合しないため）。
+    接続の後始末は待たずに、期限ちょうどで呼び出し側へ戻る。
     """
     limit = min(REQUEST_TIMEOUT_SECONDS, timeout)
     result: dict[str, Any] = {}
@@ -150,9 +151,11 @@ def _default_fetch_json(
         cancelled.set()
         response = holder.get("response")
         if response is not None:
-            # 受信中の読み取りを接続ごと止める（スレッドは例外で抜ける）
-            response.close()
-        worker.join(1.0)
+            # 受信中の読み取りを接続ごと止める。close は受信スレッドが持つロックを
+            # 待つことがあるので、別の daemon スレッドに任せて呼び出し側は待たない
+            threading.Thread(
+                target=response.close, name="topic-news-close", daemon=True
+            ).start()
         raise TimeoutError(f"{limit:g}秒以内に応答を読み終えられませんでした")
     if "error" in result:
         raise result["error"]

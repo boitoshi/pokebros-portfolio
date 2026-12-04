@@ -311,11 +311,35 @@ def test_default_fetch_gives_up_and_closes_the_connection_at_the_limit(
     with pytest.raises(TimeoutError):
         topic_news._default_fetch_json("https://example.invalid/x.json", timeout=0.2)
     assert time.monotonic() - started < 2
-    assert response.closed.is_set()
+    assert response.closed.wait(2)  # 後始末は別スレッドで進む
     alive = [t for t in threading.enumerate() if t.name == "topic-news-fetch"]
     for thread in alive:
         thread.join(2)
     assert not any(t.is_alive() for t in alive)
+
+
+def test_default_fetch_returns_at_the_limit_even_if_closing_blocks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 受信スレッドがロックを持っていて close が待たされても、呼び出し側は期限で戻る
+    release = threading.Event()
+
+    class BlockingClose(_StreamResponse):
+        def close(self) -> None:
+            release.wait(5)
+            super().close()
+
+    response = BlockingClose([b"{"], block=True)
+    monkeypatch.setattr(topic_news.requests, "get", lambda *_a, **_k: response)
+    started = time.monotonic()
+    try:
+        with pytest.raises(TimeoutError):
+            topic_news._default_fetch_json(
+                "https://example.invalid/x.json", timeout=0.2
+            )
+        assert time.monotonic() - started < 1
+    finally:
+        release.set()
 
 
 def test_default_fetch_reads_json_within_the_limit(
