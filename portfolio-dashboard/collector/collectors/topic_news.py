@@ -164,6 +164,7 @@ def _tdnet_disclosures(
     month_start = datetime(year, month, 1)
     oldest: datetime | None = None
     dropped = 0
+    mismatched = 0
     for item in items:
         row = item.get("Tdnet") if isinstance(item, dict) else None
         if not isinstance(row, dict):
@@ -175,6 +176,10 @@ def _tdnet_disclosures(
         if oldest is None or published < oldest:
             oldest = published
         if (published.year, published.month) != (year, month):
+            continue
+        # 発表主体の確認。TDNet の company_code は5桁で、先頭4文字が証券コード
+        if str(row.get("company_code") or "")[:4] != entry.code:
+            mismatched += 1
             continue
         title = str(row.get("title") or "")
         category = classify_title(title)
@@ -199,6 +204,11 @@ def _tdnet_disclosures(
             f"TDnet {entry.code}（{entry.name}）: 一次資料の URL が許可外のため"
             f"除外した開示が{dropped}件あります。"
         )
+    if mismatched:
+        out.notes.append(
+            f"TDnet {entry.code}（{entry.name}）: 発表主体の証券コードが一致しない"
+            f"開示が{mismatched}件あり、除外しました。"
+        )
     if len(items) >= TDNET_LIMIT and oldest is not None and oldest >= month_start:
         out.notes.append(
             f"TDnet {entry.code}（{entry.name}）: 取得上限（{TDNET_LIMIT}件）に達し、"
@@ -222,6 +232,16 @@ def _edgar_disclosures(
             continue
         if "2.02" not in [part.strip() for part in str(items).split(",")]:
             continue
+        try:
+            filed_day = date.fromisoformat(str(filed))
+        except ValueError:
+            filed_day = None
+        if filed_day is None or filed_day.isoformat() != str(filed):
+            out.notes.append(
+                f"EDGAR {entry.code}: 提出日（{filed}）が読めないため、"
+                "8-K を除外しました。"
+            )
+            continue
         assert entry.cik is not None
         url = edgar_document_url(entry.cik, str(accession), str(document))
         if url is None:
@@ -234,7 +254,7 @@ def _edgar_disclosures(
             {
                 "source": "edgar",
                 "entry": entry,
-                "date": str(filed),
+                "date": filed_day.isoformat(),
                 "title": "Form 8-K Item 2.02（決算発表）",
                 "url": url,
                 "category": "earnings",
@@ -272,11 +292,13 @@ def collect_disclosures(
                 f"{entry.name}（{entry.code}）の米国開示は確認されていません。"
             )
             continue
-        if clock() - started >= total_timeout:
+        wait = request_interval if requested else 0.0
+        if clock() - started + wait >= total_timeout:
+            # 待機を終えた時点で上限に達するなら、待たずに未取得とする
             skipped.append(f"{entry.name}（{entry.code}）")
             continue
-        if requested:
-            sleep(request_interval)
+        if wait:
+            sleep(wait)
         # 待機のあとにも残り時間を確かめ、各リクエストには残り時間を上限として渡す
         remaining = total_timeout - (clock() - started)
         if remaining <= 0:

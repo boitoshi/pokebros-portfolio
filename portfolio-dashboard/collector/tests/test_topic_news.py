@@ -474,3 +474,67 @@ def test_rendered_items_become_gutenberg_list_with_links() -> None:
         '000104581026000088/nvda-20261117.htm">Form 8-K Item 2.02' in blocks
     )
     assert "約1か月" in blocks
+
+
+def test_tdnet_rows_from_another_company_are_dropped_and_reported() -> None:
+    # 発表主体の証券コードが要求先と違う行は、要求先の開示として扱わない
+    other = _tdnet_row(
+        "2026-11-05 15:30:00", "決算短信〔日本基準〕(連結)", code="24320"
+    )
+    own = _tdnet_row("2026-11-06 15:30:00", "配当予想の修正について", code="79740")
+    data = {"total_count": 2, "items": [other, own]}
+    fetch = FakeFetch({TDNET_PREFIX + "7974.json?limit=300": data})
+    candidates = _detect(
+        report_data=_holdings(("7974.T", "任天堂")), fetch=fetch, watchlist=_single()
+    )
+    disclosures = [c for c in candidates if c["kind"] == "disclosure"]
+    assert [c["date"] for c in disclosures] == ["2026-11-06"]
+    (notice,) = [c for c in candidates if c["kind"] == "source_notice"]
+    assert any("証券コードが一致しない" in i["text"] for i in notice["items"])
+
+
+def test_alphanumeric_tdnet_code_matches_its_five_character_form() -> None:
+    row = _tdnet_row("2026-11-13 16:00:00", "決算短信〔ＩＦＲＳ〕(連結)", code="414A0")
+    fetch = FakeFetch({TDNET_PREFIX + "414A.json?limit=300": {"items": [row]}})
+    candidates = _detect(
+        report_data=_holdings(("414A.T", "オーバーラップHD")),
+        fetch=fetch,
+        watchlist=_single("414A"),
+    )
+    assert [c["kind"] for c in candidates] == ["disclosure"]
+
+
+def test_malformed_edgar_filing_date_is_isolated_from_other_sources() -> None:
+    # NVDA を保有していない月に壊れた提出日が来ても、TDNet の候補は失われない
+    edgar = json.loads((FIXTURES / "edgar.json").read_text(encoding="utf-8"))
+    recent = edgar["filings"]["recent"]
+    index = recent["items"].index("2.02,9.01")
+    recent["filingDate"][index] = "2026-11-99"
+    fetch = FakeFetch({EDGAR_URL: edgar})
+    candidates = _detect(report_data=_holdings(("7974.T", "任天堂")), fetch=fetch)
+    assert any(c["kind"] == "disclosure" for c in candidates)
+    (summary,) = [c for c in candidates if c["kind"] == "watchlist_disclosures"]
+    assert all("エヌビディア" not in i["text"] for i in summary["items"])
+    (notice,) = [c for c in candidates if c["kind"] == "source_notice"]
+    assert any("提出日（2026-11-99）" in i["text"] for i in notice["items"])
+
+
+def test_does_not_sleep_when_the_wait_would_pass_the_overall_limit() -> None:
+    now = [0.0]
+    sleeps: list[float] = []
+
+    def sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+        now[0] += seconds
+
+    def fetch_and_advance(url: str, *, headers=None, timeout: float = 10) -> dict:
+        now[0] += 89.5  # 1件目の取得で残り0.5秒になる
+        return FakeFetch()(url, headers=headers, timeout=timeout)
+
+    candidates = _detect(
+        fetch=fetch_and_advance, clock=lambda: now[0], sleep=sleep, total_timeout=90
+    )
+    assert sleeps == []  # 待機1秒は残り0.5秒を超えるので、待たずに打ち切る
+    assert now[0] <= 90
+    (notice,) = [c for c in candidates if c["kind"] == "source_notice"]
+    assert any("時間上限" in i["text"] for i in notice["items"])
