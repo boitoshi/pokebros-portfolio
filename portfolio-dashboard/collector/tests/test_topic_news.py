@@ -538,3 +538,40 @@ def test_does_not_sleep_when_the_wait_would_pass_the_overall_limit() -> None:
     assert now[0] <= 90
     (notice,) = [c for c in candidates if c["kind"] == "source_notice"]
     assert any("時間上限" in i["text"] for i in notice["items"])
+
+
+def test_unreadable_tdnet_rows_are_reported_not_silently_dropped() -> None:
+    broken = {"Tdnet": {"title": "決算短信", "company_code": "79740"}}  # pubdate なし
+    good = _tdnet_row("2026-11-06 15:30:00", "決算短信〔日本基準〕(連結)")
+    data = {"items": [broken, "not-a-row", good]}
+    fetch = FakeFetch({TDNET_PREFIX + "7974.json?limit=300": data})
+    candidates = _detect(
+        report_data=_holdings(("7974.T", "任天堂")), fetch=fetch, watchlist=_single()
+    )
+    assert [c["kind"] for c in candidates] == ["disclosure", "source_notice"]
+    notice = candidates[-1]
+    assert any("形式を読めない行が2件" in i["text"] for i in notice["items"])
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("accessionNumber", None),
+        ("accessionNumber", "not-an-accession"),
+        ("primaryDocument", None),
+        ("primaryDocument", ""),
+        ("primaryDocument", "../x.htm"),
+    ],
+)
+def test_edgar_filing_with_invalid_document_fields_is_excluded(field, value) -> None:
+    edgar = json.loads((FIXTURES / "edgar.json").read_text(encoding="utf-8"))
+    recent = edgar["filings"]["recent"]
+    recent[field][recent["items"].index("2.02,9.01")] = value
+    fetch = FakeFetch({EDGAR_URL: edgar})
+    candidates = _detect(fetch=fetch)
+    nvda = [c for c in candidates if c["code"] == "NVDA"]
+    assert nvda == []
+    urls = [i["url"] for c in candidates for i in c.get("items", []) if i["url"]]
+    assert all("None" not in url for url in urls)
+    (notice,) = [c for c in candidates if c["kind"] == "source_notice"]
+    assert any("URL が不正" in i["text"] for i in notice["items"])

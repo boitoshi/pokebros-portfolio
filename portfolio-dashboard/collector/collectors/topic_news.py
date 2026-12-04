@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import re
 import threading
 import time
 from calendar import monthrange
@@ -28,6 +29,9 @@ EDGAR_SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
 EDGAR_DOCUMENT_URL = (
     "https://www.sec.gov/Archives/edgar/data/{cik}/{accession}/{document}"
 )
+
+_ACCESSION = re.compile(r"^\d{10}-\d{2}-\d{6}$")
+_DOCUMENT_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 REQUEST_TIMEOUT_SECONDS = 10
 TOTAL_TIMEOUT_SECONDS = 90
@@ -139,8 +143,13 @@ def tdnet_document_url(raw: object) -> str | None:
     return safe_url(target)
 
 
-def edgar_document_url(cik: int, accession: str, document: str) -> str | None:
-    """EDGAR の恒久 URL。許可外・不正な値なら None。"""
+def edgar_document_url(cik: int, accession: object, document: object) -> str | None:
+    """EDGAR の恒久 URL。書類番号（0001045810-26-000088 形式）とファイル名が
+    不正なら None（null が "None" という文字列のまま URL に入るのを防ぐ）。"""
+    if not isinstance(accession, str) or not _ACCESSION.match(accession):
+        return None
+    if not isinstance(document, str) or not _DOCUMENT_NAME.match(document):
+        return None
     url = EDGAR_DOCUMENT_URL.format(
         cik=cik, accession=accession.replace("-", ""), document=document
     )
@@ -165,13 +174,16 @@ def _tdnet_disclosures(
     oldest: datetime | None = None
     dropped = 0
     mismatched = 0
+    unreadable = 0
     for item in items:
         row = item.get("Tdnet") if isinstance(item, dict) else None
         if not isinstance(row, dict):
+            unreadable += 1
             continue
         try:
             published = datetime.strptime(str(row["pubdate"]), "%Y-%m-%d %H:%M:%S")
         except (KeyError, ValueError):
+            unreadable += 1
             continue
         if oldest is None or published < oldest:
             oldest = published
@@ -203,6 +215,12 @@ def _tdnet_disclosures(
         out.notes.append(
             f"TDnet {entry.code}（{entry.name}）: 一次資料の URL が許可外のため"
             f"除外した開示が{dropped}件あります。"
+        )
+    if unreadable:
+        out.notes.append(
+            f"TDnet {entry.code}（{entry.name}）: 形式を読めない行が"
+            f"{unreadable}件あり、"
+            "対象月の開示を取りこぼしている可能性があります。"
         )
     if mismatched:
         out.notes.append(
@@ -243,7 +261,7 @@ def _edgar_disclosures(
             )
             continue
         assert entry.cik is not None
-        url = edgar_document_url(entry.cik, str(accession), str(document))
+        url = edgar_document_url(entry.cik, accession, document)
         if url is None:
             out.notes.append(
                 f"EDGAR {entry.code}: 一次資料の URL が不正のため、{filed} の 8-K を"
