@@ -50,6 +50,12 @@ AI_COMMENTS_FORCE = os.getenv("AI_COMMENTS_FORCE", "false").lower() == "true"
 # DB 由来のトピックス候補をブログ下書きに差し込む
 TOPICS_ENABLED = os.getenv("TOPICS_ENABLED", "false").lower() == "true"
 
+# 適時開示（TDNet・EDGAR）由来のトピックス候補。TOPICS_ENABLED とは独立に切り替える
+TOPICS_NEWS_ENABLED = os.getenv("TOPICS_NEWS_ENABLED", "false").lower() == "true"
+# SEC EDGAR の User-Agent（SEC の規約で連絡先が要る）。既定値は置かない。
+# 未設定なら EDGAR は取得せず、下書きに注記を出す
+EDGAR_USER_AGENT = os.getenv("EDGAR_USER_AGENT", "").strip()
+
 # 対応通貨設定
 CURRENCY_SETTINGS = {
     "supported_currencies": ["USD", "HKD", "EUR", "GBP"],

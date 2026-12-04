@@ -1,0 +1,59 @@
+{
+ "total_count": 223,
+ "items": [
+  {
+   "Tdnet": {
+    "id": "1292679",
+    "pubdate": "2026-11-11 15:30:00",
+    "company_code": "79150",
+    "company_name": "ＮＩＳＳＨＡ",
+    "title": "2026年12月期第3四半期決算短信〔ＩＦＲＳ〕(連結)",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261110571560.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/081220261110571560.zip",
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1292680",
+    "pubdate": "2026-11-11 15:30:00",
+    "company_code": "79150",
+    "company_name": "ＮＩＳＳＨＡ",
+    "title": "孫会社持分保有者間契約の変更に伴う金融費用の計上および通期連結業績予想の修正に関するお知らせ",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261110571608.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1282732",
+    "pubdate": "2026-09-30 16:00:00",
+    "company_code": "79150",
+    "company_name": "ＮＩＳＳＨＡ",
+    "title": "2026年12月期半期報告書の提出完了に関するお知らせ",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120260929541860.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  }
+ ]
+}

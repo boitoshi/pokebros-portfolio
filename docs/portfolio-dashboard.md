@@ -73,6 +73,7 @@ stocks[] の主要フィールド: `currentPrice`/`acquiredPrice`/`priceHistory`
 uv run python main.py --blog YYYY MM
   → AI コメント生成（ai_comments テーブルに永続化・既存あれば再利用）
   → TOPICS_ENABLED=true なら topic_candidates が DB からトピックス候補を作る
+  → TOPICS_NEWS_ENABLED=true なら topic_news が TDNet・EDGAR の開示から候補を足す
   → report_json_builder が SQLite から portfolio.json を構築
   → templates/blog_embed.html で standalone / fragment の 2 モードをレンダリング
   → output/embeds/ に保存
@@ -83,13 +84,21 @@ uv run python main.py --blog YYYY MM
 - fragment は全 CSS を `.pf-report-embed` プレフィックスでスコープ済み（テーマ衝突防止）、Chart.js は二重読み込みガード付き動的ロード
 - server 側 `reportData.ts` と collector 側 `report_json_builder.py` は同一形状・同一計算。片方を変えたら必ず両方直す
 
-### トピックス候補（TOPICS_ENABLED）
+### トピックス候補（TOPICS_ENABLED / TOPICS_NEWS_ENABLED）
 
 - `collectors/topic_candidates.py` が対象月の買付（初回／買い増し）・保有周年（初回買付の月で満1年以上）・受取配当・年末（12月のみ）を DB から検出する。順番もこのとおり
 - 下書きでは銘柄コメントの後・関連リンクの前に、見出し「トピックス候補」の `native-topics` セクションとして入る。候補0件の月はセクションごと出ない
 - 月次 cron（`collect_and_publish`）と `--blog` の両方で効く。生成に失敗しても候補なしで続行する
 - 見出しと問いかけの文は書き手向けのメモ。公開前に書き換えるか消す
 - 配当の検出は dividends の記録が元なので、手入力が漏れていると出ない（`--add-dividend` / `--import-dividends`）
+- 配当漏れ候補（`dividend_check`、DB 由来）: 保有中の銘柄で、前年の同じ月に配当の記録があり、対象月にない場合に出す。入力漏れの確認用
+- **開示由来の候補（`TOPICS_NEWS_ENABLED`、既定 false。DB 由来とは独立に切り替える）**: `collectors/topic_news.py` が `config/watchlist.py` の14社（TDNet、4桁コード。オーバーラップHD は `414A`）と NVDA（EDGAR）の開示を取る。範囲を変えるときは watchlist.py を直す
+  - TDNet は `webapi.yanoshin.jp` の `list/{4桁}.json?limit=300`。`from`/`to` は効かないので pubdate（JST）の年月でクライアント側で絞る。EDGAR は `submissions/CIK….json` の `filings.recent` から `8-K` の Item 2.02 を `filingDate`（米国の提出日）で選ぶ。EDGAR は `EDGAR_USER_AGENT`（連絡先入り。コードに既定値は無い）が要り、未設定なら取得せず注記を出す
+  - タイトルで分類する。除外語が先（訂正・補足・説明会資料・自己株式（取得状況・消却・処分）・ストック・オプション・譲渡制限付株式・転換価額・定款・役員・取締役の異動・人事・子会社からの配当金受領）。残りを 決算短信／配当／業績予想／重要事項（子会社化・株式取得・公開買付・合併・事業譲渡・異動・上場・売出し・資本業務提携・出資・ファンド）に分け、どれにも当たらないものは捨てる
+  - 保有銘柄は「会社×開示日」で1候補、保有外のウォッチリスト銘柄は全社まとめて「ポケモン関連銘柄の今月の開示」1候補。候補には出典の箇条書き（`items`）を付け、リンクは https の `www.release.tdnet.info` / `www.sec.gov` だけ（それ以外は候補から除く）
+  - TDnet の PDF は公開期間が約1か月で、候補に注記を付ける。公開前に IR ページなど恒久的な URL へ差し替える
+  - フェイルオープン。リクエストごと timeout 10秒・間隔1秒・全体90秒。失敗したソース、時間上限での未取得、300件上限に達して対象月を取りこぼした可能性、`EDGAR_USER_AGENT` 未設定は、末尾の「取得できなかったソースと取りこぼしの注意（公開前に削除）」候補に出る。開示側が丸ごと失敗しても DB 由来の候補は残る
+  - 並び順: 買付・周年・配当・配当漏れ → 保有銘柄の開示 → ウォッチリストまとめ → 注意メモ → 年末
 
 ## 配当の記録
 

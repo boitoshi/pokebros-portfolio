@@ -1,0 +1,113 @@
+{
+ "total_count": 281,
+ "items": [
+  {
+   "Tdnet": {
+    "id": "1298333",
+    "pubdate": "2026-11-27 15:30:00",
+    "company_code": "68750",
+    "company_name": "メガチップス",
+    "title": "自己株式の消却に関するお知らせ",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261127587526.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1297537",
+    "pubdate": "2026-11-20 17:00:00",
+    "company_code": "68750",
+    "company_name": "メガチップス",
+    "title": "自己株式の取得状況及び取得終了に関するお知らせ",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261120584415.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1290513",
+    "pubdate": "2026-11-06 15:30:00",
+    "company_code": "68750",
+    "company_name": "メガチップス",
+    "title": "2027年３月期第２四半期(中間期)決算短信〔日本基準〕(連結)",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261105566628.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/081220261105566628.zip",
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1290514",
+    "pubdate": "2026-11-06 15:30:00",
+    "company_code": "68750",
+    "company_name": "メガチップス",
+    "title": "配当予想の修正に関するお知らせ",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261105566627.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1289977",
+    "pubdate": "2026-11-05 16:00:00",
+    "company_code": "68750",
+    "company_name": "メガチップス",
+    "title": "自己株式の取得状況に関するお知らせ",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261104564849.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1283605",
+    "pubdate": "2026-10-05 16:00:00",
+    "company_code": "68750",
+    "company_name": "メガチップス",
+    "title": "自己株式の取得状況に関するお知らせ",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261005546021.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  }
+ ]
+}

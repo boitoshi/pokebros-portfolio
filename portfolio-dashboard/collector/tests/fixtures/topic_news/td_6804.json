@@ -1,0 +1,77 @@
+{
+ "total_count": 218,
+ "items": [
+  {
+   "Tdnet": {
+    "id": "1295998",
+    "pubdate": "2026-11-13 16:00:00",
+    "company_code": "68040",
+    "company_name": "ホシデン",
+    "title": "2027年３月期第２四半期（中間期）決算短信〔日本基準〕(連結)",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261112576854.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/081220261112576854.zip",
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1295999",
+    "pubdate": "2026-11-13 16:00:00",
+    "company_code": "68040",
+    "company_name": "ホシデン",
+    "title": "第２四半期（中間期）業績予想と実績値との差異に関するお知らせ",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261113578354.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1296000",
+    "pubdate": "2026-11-13 16:00:00",
+    "company_code": "68040",
+    "company_name": "ホシデン",
+    "title": "2031年満期ユーロ円建転換社債型新株予約権付社債の転換価額の調整に関するお知らせ",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261113578374.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1273272",
+    "pubdate": "2026-08-07 16:00:00",
+    "company_code": "68040",
+    "company_name": "ホシデン",
+    "title": "2027年３月期　第１四半期決算短信〔日本基準〕（連結）",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120260806513437.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/081220260806513437.zip",
+    "markets_string": "東",
+    "update_history": null
+   }
+  }
+ ]
+}

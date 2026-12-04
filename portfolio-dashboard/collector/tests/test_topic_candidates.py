@@ -9,7 +9,11 @@ import pytest
 import main
 from collectors.db_writer import DbWriter
 from collectors.template_engine import MarkdownTemplateEngine
-from collectors.topic_candidates import detect_db_topics, render_topics_markdown
+from collectors.topic_candidates import (
+    detect_db_topics,
+    order_topics,
+    render_topics_markdown,
+)
 
 
 def _purchase(code, day, *, shares=1.0, price=6764.0, foreign=None, rate=None):
@@ -75,6 +79,7 @@ def db() -> Iterator[DbWriter]:
                 ("2026-06-29", "2432.T", "DeNA", 9, 594),
                 ("2026-07-01", "7974.T", "任天堂", 7, 2),
                 ("2025-06-29", "7974.T", "任天堂", 7, 3),
+                ("2025-10-06", "NVDA", "エヌビディア", 5, 180),
             ],
         )
         yield writer
@@ -229,3 +234,125 @@ def test_drafts_resolve_topics_even_without_ai(
         detect.assert_called_once_with(report_data, db, 2026, month)
     if scenario == "failure":
         assert "テスト用の取得エラー" in capsys.readouterr().out
+
+
+def test_dividend_check_flags_missing_dividend_only_in_october(report_data, db) -> None:
+    candidates = detect_db_topics(report_data, db, 2026, 10)
+    assert [c["kind"] for c in candidates] == ["anniversary", "dividend_check"]
+    check = candidates[-1]
+    assert (check["kind"], check["code"], check["date"]) == (
+        "dividend_check",
+        "NVDA",
+        "2026-10-31",
+    )
+    assert check["title"] == "エヌビディアの配当の記録を確認（公開前に削除）"
+    assert "2025-10-06" in check["fact"]
+    assert "記録はありません" in check["fact"]
+    # 前年に記録がない月・今年も記録済みの月は出ない
+    assert detect_db_topics(report_data, db, 2026, 11) == []
+    june_kinds = {c["kind"] for c in detect_db_topics(report_data, db, 2026, 6)}
+    assert june_kinds == {"purchase", "anniversary", "dividend"}
+
+
+def test_dividend_check_clears_once_this_year_is_recorded(report_data, db) -> None:
+    db.conn.execute(
+        "INSERT INTO dividends VALUES ('2026-10-07', 'NVDA', 'エヌビディア', 5, 190)"
+    )
+    kinds = [c["kind"] for c in detect_db_topics(report_data, db, 2026, 10)]
+    assert kinds == ["anniversary", "dividend"]
+
+
+def test_dividend_check_ignores_codes_not_held(db) -> None:
+    assert detect_db_topics({"holdings": []}, db, 2026, 10) == []
+
+
+def test_order_topics_keeps_phase1_order_and_puts_year_end_last() -> None:
+    kinds = [
+        "year_end", "source_notice", "watchlist_disclosures", "disclosure",
+        "dividend_check", "dividend", "anniversary", "purchase",
+    ]  # fmt: skip
+    ordered = order_topics([{"kind": kind, "n": n} for n, kind in enumerate(kinds)])
+    assert [c["kind"] for c in ordered] == kinds[::-1]
+    same = [{"kind": "dividend", "n": n} for n in range(3)]
+    assert order_topics(same) == same
+
+
+def _collector(db, report_data):
+    collector = main.PortfolioDataCollector.__new__(main.PortfolioDataCollector)
+    collector.db_writer = db
+    return collector
+
+
+@pytest.mark.parametrize(
+    ("db_on", "news_on", "expect_db", "expect_news"),
+    [
+        (True, False, True, False),
+        (False, True, False, True),
+        (True, True, True, True),
+        (False, False, False, False),
+    ],
+)
+def test_resolve_topics_flags_are_independent(
+    db_on, news_on, expect_db, expect_news, report_data, db, monkeypatch
+) -> None:
+    monkeypatch.setattr(main, "TOPICS_ENABLED", db_on)
+    monkeypatch.setattr(main, "TOPICS_NEWS_ENABLED", news_on)
+    monkeypatch.setattr(main, "EDGAR_USER_AGENT", "ua")
+    news = Mock(
+        return_value=[
+            {
+                "kind": "disclosure",
+                "code": "7974.T",
+                "date": "2026-06-05",
+                "title": "開示候補",
+                "fact": "事実",
+                "items": [{"text": "出典", "url": None}],
+            }
+        ]
+    )
+    monkeypatch.setattr(main, "detect_news_topics", news)
+    _collector(db, report_data)._resolve_topics(report_data, 2026, 6)
+    topics = report_data.get("topics", "")
+    assert ("任天堂の買い増し" in topics) == expect_db
+    assert ("開示候補" in topics) == expect_news
+    assert news.called == news_on
+    if expect_db and expect_news:
+        assert topics.index("任天堂の買い増し") < topics.index("開示候補")
+        assert news.call_args.kwargs["edgar_user_agent"] == "ua"
+    if not (db_on or news_on):
+        assert "topics" not in report_data
+
+
+def test_resolve_topics_news_failure_keeps_db_candidates(
+    report_data, db, monkeypatch, capsys
+) -> None:
+    monkeypatch.setattr(main, "TOPICS_ENABLED", True)
+    monkeypatch.setattr(main, "TOPICS_NEWS_ENABLED", True)
+    monkeypatch.setattr(
+        main, "detect_news_topics", Mock(side_effect=RuntimeError("開示エラー"))
+    )
+    _collector(db, report_data)._resolve_topics(report_data, 2026, 6)
+    topics = report_data["topics"]
+    assert "### 任天堂の買い増し" in topics
+    assert "取得できなかったソース" in topics
+    assert "RuntimeError" in topics
+    assert "開示エラー" in capsys.readouterr().out
+
+
+def test_resolve_topics_db_failure_keeps_news_candidates(
+    report_data, db, monkeypatch
+) -> None:
+    monkeypatch.setattr(main, "TOPICS_ENABLED", True)
+    monkeypatch.setattr(main, "TOPICS_NEWS_ENABLED", True)
+    monkeypatch.setattr(
+        main, "detect_db_topics", Mock(side_effect=RuntimeError("DBエラー"))
+    )
+    monkeypatch.setattr(
+        main,
+        "detect_news_topics",
+        Mock(
+            return_value=[{"kind": "disclosure", "title": "開示候補", "fact": "事実"}]
+        ),
+    )
+    _collector(db, report_data)._resolve_topics(report_data, 2026, 6)
+    assert "### 開示候補" in report_data["topics"]

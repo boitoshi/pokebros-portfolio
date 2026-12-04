@@ -1,0 +1,77 @@
+{
+ "total_count": 23,
+ "items": [
+  {
+   "Tdnet": {
+    "id": "1298628",
+    "pubdate": "2026-11-30 16:10:00",
+    "company_code": "414A0",
+    "company_name": "Ｇ－オーバーラップ",
+    "title": "連結子会社からの配当金受領に関するお知らせ",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261130588914.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1298135",
+    "pubdate": "2026-11-26 16:00:00",
+    "company_code": "414A0",
+    "company_name": "Ｇ－オーバーラップ",
+    "title": "事業計画及び成長可能性に関する事項",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261126586641.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1289439",
+    "pubdate": "2026-11-04 16:00:00",
+    "company_code": "414A0",
+    "company_name": "Ｇ－オーバーラップ",
+    "title": "連結子会社からの配当金受領に関するお知らせ",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261104564402.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1285534",
+    "pubdate": "2026-10-15 16:00:00",
+    "company_code": "414A0",
+    "company_name": "Ｇ－オーバーラップ",
+    "title": "2026年８月期 決算短信〔ＩＦＲＳ〕（連結）",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261015551465.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/081220261015551465.zip",
+    "markets_string": "東",
+    "update_history": null
+   }
+  }
+ ]
+}
