@@ -39,7 +39,7 @@ cd collector
 uv sync --extra ai --extra charts   # 素の uv sync は extras を削除するので付ける
 ```
 
-collector の設定は `portfolio-dashboard/collector/.env` に置く（`DB_PATH`, `SPREADSHEET_ID`, `GOOGLE_APPLICATION_CREDENTIALS` または `SHEETS_IMPERSONATE_SA`, `ANTHROPIC_API_KEY`, `AI_COMMENTS_ENABLED`, `WP_URL`, `WP_USER`, `WP_APP_PASSWORD`, `WP_PUBLISH_ENABLED`, `BLOG_EMBED_ENABLED` など）。Sheets の認証は `GOOGLE_APPLICATION_CREDENTIALS`（鍵ファイル）と `SHEETS_IMPERSONATE_SA`（鍵なし。実行環境の認証情報からそのサービスアカウントになりすます。GCE 向け）の**どちらか一方だけ**を置く（両方あるとエラーで止まる。`.env.example` 参照）。`.env` の `DB_PATH` は GCE のパスなので、ローカルでは環境変数で上書きする。
+collector の設定は `portfolio-dashboard/collector/.env` に置く（`DB_PATH`, `SPREADSHEET_ID`, `GOOGLE_APPLICATION_CREDENTIALS` または `SHEETS_IMPERSONATE_SA`, `ANTHROPIC_API_KEY`, `AI_COMMENTS_ENABLED`, `WP_URL`, `WP_USER`, `WP_APP_PASSWORD`, `WP_PUBLISH_ENABLED`, `BLOG_EMBED_ENABLED`, `TOPICS_ENABLED` など）。Sheets の認証は `GOOGLE_APPLICATION_CREDENTIALS`（鍵ファイル）と `SHEETS_IMPERSONATE_SA`（鍵なし。実行環境の認証情報からそのサービスアカウントになりすます。GCE 向け）の**どちらか一方だけ**を置く（両方あるとエラーで止まる。`.env.example` 参照）。`.env` の `DB_PATH` は GCE のパスなので、ローカルでは環境変数で上書きする。
 
 ```bash
 DB_PATH=<リポジトリ>/portfolio-dashboard/data/portfolio.db uv run python main.py --blog 2026 8

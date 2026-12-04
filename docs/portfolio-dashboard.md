@@ -72,6 +72,7 @@ stocks[] の主要フィールド: `currentPrice`/`acquiredPrice`/`priceHistory`
 ```
 uv run python main.py --blog YYYY MM
   → AI コメント生成（ai_comments テーブルに永続化・既存あれば再利用）
+  → TOPICS_ENABLED=true なら topic_candidates が DB からトピックス候補を作る
   → report_json_builder が SQLite から portfolio.json を構築
   → templates/blog_embed.html で standalone / fragment の 2 モードをレンダリング
   → output/embeds/ に保存
@@ -81,6 +82,14 @@ uv run python main.py --blog YYYY MM
 
 - fragment は全 CSS を `.pf-report-embed` プレフィックスでスコープ済み（テーマ衝突防止）、Chart.js は二重読み込みガード付き動的ロード
 - server 側 `reportData.ts` と collector 側 `report_json_builder.py` は同一形状・同一計算。片方を変えたら必ず両方直す
+
+### トピックス候補（TOPICS_ENABLED）
+
+- `collectors/topic_candidates.py` が対象月の買付（初回／買い増し）・保有周年（初回買付の月で満1年以上）・受取配当・年末（12月のみ）を DB から検出する。順番もこのとおり
+- 下書きでは銘柄コメントの後・関連リンクの前に、見出し「トピックス候補」の `native-topics` セクションとして入る。候補0件の月はセクションごと出ない
+- 月次 cron（`collect_and_publish`）と `--blog` の両方で効く。生成に失敗しても候補なしで続行する
+- 見出しと問いかけの文は書き手向けのメモ。公開前に書き換えるか消す
+- 配当の検出は dividends の記録が元なので、手入力が漏れていると出ない（`--add-dividend` / `--import-dividends`）
 
 ## 配当の記録
 
