@@ -1,6 +1,8 @@
 """適時開示（TDNet・EDGAR）由来のトピックス候補のテスト。完全オフライン。"""
 
 import json
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -266,64 +268,78 @@ def test_each_request_gets_the_remaining_time_as_its_timeout() -> None:
     assert fetch.timeouts[1] == 89
 
 
-def test_default_fetch_stops_a_response_that_trickles_past_the_limit(
+def test_default_fetch_gives_up_at_the_limit_even_while_the_body_is_arriving(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # requests の timeout は無通信の時間にしか効かない。少しずつ届く応答も合計で打ち切る
-    now = [0.0]
+    # 本文が少しずつ届き続ける応答（requests の timeout は発火しない）を打ち切る
+    release = threading.Event()
 
-    class TrickleResponse:
-        def __enter__(self):
-            return self
+    def trickling_get(*_args, **_kwargs):
+        release.wait(5)  # 応答が終わらない状態を模す
+        raise AssertionError("期限で打ち切られず、最後まで待ってしまった")
 
-        def __exit__(self, *_args) -> None:
-            return None
+    monkeypatch.setattr(topic_news.requests, "get", trickling_get)
+    started = time.monotonic()
+    try:
+        with pytest.raises(TimeoutError):
+            topic_news._default_fetch_json(
+                "https://example.invalid/x.json", timeout=0.2
+            )
+        assert time.monotonic() - started < 2
+    finally:
+        release.set()
 
-        def raise_for_status(self) -> None:
-            return None
 
-        def iter_content(self, chunk_size: int):
-            for _ in range(100):
-                now[0] += 1.0
-                yield b" "
+class _JsonResponse:
+    def __init__(self, data: object, error: Exception | None = None) -> None:
+        self.data = data
+        self.error = error
 
-    monkeypatch.setattr(topic_news.time, "monotonic", lambda: now[0])
-    monkeypatch.setattr(
-        topic_news.requests, "get", lambda *_args, **_kwargs: TrickleResponse()
-    )
-    with pytest.raises(TimeoutError):
-        topic_news._default_fetch_json("https://example.invalid/x.json", timeout=5)
+    def raise_for_status(self) -> None:
+        if self.error:
+            raise self.error
+
+    def json(self) -> object:
+        return self.data
 
 
 def test_default_fetch_reads_json_within_the_limit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    class Response:
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *_args) -> None:
-            return None
-
-        def raise_for_status(self) -> None:
-            return None
-
-        def iter_content(self, chunk_size: int):
-            yield b'{"items": '
-            yield b"[]}"
-
     calls: list[dict] = []
 
     def fake_get(*_args, **kwargs):
         calls.append(kwargs)
-        return Response()
+        return _JsonResponse({"items": []})
 
     monkeypatch.setattr(topic_news.requests, "get", fake_get)
     assert topic_news._default_fetch_json("https://example.invalid/x.json") == {
         "items": []
     }
-    assert calls[0]["stream"] is True
     assert calls[0]["timeout"] == 10
+
+
+def test_default_fetch_reraises_http_errors_in_the_caller(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    error = topic_news.requests.HTTPError("503")
+    monkeypatch.setattr(
+        topic_news.requests,
+        "get",
+        lambda *_args, **_kwargs: _JsonResponse(None, error),
+    )
+    with pytest.raises(topic_news.requests.HTTPError):
+        topic_news._default_fetch_json("https://example.invalid/x.json")
+
+
+def test_default_fetch_rejects_non_object_json(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        topic_news.requests, "get", lambda *_args, **_kwargs: _JsonResponse([1])
+    )
+    with pytest.raises(ValueError):
+        topic_news._default_fetch_json("https://example.invalid/x.json")
 
 
 def test_bad_port_url_drops_only_that_disclosure() -> None:

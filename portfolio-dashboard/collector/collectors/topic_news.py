@@ -9,7 +9,7 @@
 
 from __future__ import annotations
 
-import json
+import threading
 import time
 from calendar import monthrange
 from collections.abc import Callable, Mapping
@@ -103,20 +103,29 @@ def _default_fetch_json(
     """JSON を取得する。timeout は接続から本文の読み終わりまでの合計の上限（秒）。
 
     requests の timeout は無通信の時間にしか効かず、少しずつ届く応答では
-    合計時間が延び続ける。本文を分割して読みながら期限を確かめて打ち切る。
+    合計時間が延び続ける（本文の読み取り中は期限を確かめる機会も来ない）。
+    そこで取得を daemon スレッドで動かし、呼び出し側は期限までしか待たない。
+    期限を過ぎたスレッドは放置するが、daemon なのでバッチの終了は妨げない。
     """
     limit = min(REQUEST_TIMEOUT_SECONDS, timeout)
-    deadline = time.monotonic() + limit
-    with requests.get(
-        url, headers=dict(headers or {}), timeout=limit, stream=True
-    ) as response:
-        response.raise_for_status()
-        chunks: list[bytes] = []
-        for chunk in response.iter_content(chunk_size=65536):
-            if time.monotonic() > deadline:
-                raise TimeoutError(f"{limit:g}秒以内に応答を読み終えられませんでした")
-            chunks.append(chunk)
-    data = json.loads(b"".join(chunks))
+    result: dict[str, Any] = {}
+
+    def work() -> None:
+        try:
+            response = requests.get(url, headers=dict(headers or {}), timeout=limit)
+            response.raise_for_status()
+            result["data"] = response.json()
+        except BaseException as error:  # スレッド外で投げ直す
+            result["error"] = error
+
+    worker = threading.Thread(target=work, name="topic-news-fetch", daemon=True)
+    worker.start()
+    worker.join(limit)
+    if worker.is_alive():
+        raise TimeoutError(f"{limit:g}秒以内に応答を読み終えられませんでした")
+    if "error" in result:
+        raise result["error"]
+    data = result.get("data")
     if not isinstance(data, dict):
         raise ValueError("JSON の最上位がオブジェクトではありません")
     return data
