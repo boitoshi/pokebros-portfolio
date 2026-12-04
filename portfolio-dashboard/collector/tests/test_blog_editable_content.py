@@ -359,3 +359,38 @@ def test_wp_publisher_uses_interleaved_monthly_sections(
                 )
     if has_topics:
         assert content.index('id="pf-stock-2"') < content.index("トピックス候補")
+
+
+def test_topic_items_become_gutenberg_list_and_links_in_monthly_content() -> None:
+    template_dir = Path(__file__).resolve().parents[1] / "templates"
+    engine = MarkdownTemplateEngine(str(template_dir))
+    report_data = _blog_report_data()
+    report_data["topics"] = render_topics_markdown(
+        [
+            {
+                "kind": "disclosure",
+                "title": "任天堂の開示（決算短信）",
+                "fact": "2026-11-05に、次の適時開示がありました。",
+                "items": [
+                    {
+                        "text": "2027年3月期 第2四半期決算短信〔日本基準〕(連結)",
+                        "url": "https://www.release.tdnet.info/inbs/140120261027557139.pdf",
+                    },
+                    {"text": "メモ", "url": "https://evil.example/x"},
+                ],
+                "note": "TDnet の PDF は公開期間が約1か月です。",
+            }
+        ]
+    )
+    rendered = engine.render("blog_template.md", report_data)
+    blocks = compose_monthly_blog_content(rendered, _render_fragment(engine))
+
+    assert "<!-- wp:list -->" in blocks
+    assert (
+        '<li><a href="https://www.release.tdnet.info/inbs/140120261027557139.pdf">'
+        "2027年3月期 第2四半期決算短信〔日本基準〕(連結)</a></li>"
+    ) in blocks
+    assert "<li>メモ</li>" in blocks
+    assert "evil.example" not in blocks
+    assert "約1か月" in blocks
+    assert blocks.index("トピックス候補") < blocks.index("関連リンク")

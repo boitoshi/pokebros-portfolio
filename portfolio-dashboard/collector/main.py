@@ -22,17 +22,24 @@ from collectors.sheets_sync import SheetsSync
 from collectors.stock_collector import StockDataCollector
 from collectors.stock_utils import is_foreign_stock
 from collectors.template_engine import MarkdownTemplateEngine
-from collectors.topic_candidates import detect_db_topics, render_topics_markdown
+from collectors.topic_candidates import (
+    detect_db_topics,
+    order_topics,
+    render_topics_markdown,
+)
+from collectors.topic_news import detect_news_topics, notice_candidate
 from config.settings import (
     AI_COMMENTS_ENABLED,
     AI_COMMENTS_FORCE,
     BLOG_EMBED_ENABLED,
     CURRENCY_SETTINGS,
     DB_PATH,
+    EDGAR_USER_AGENT,
     GOOGLE_APPLICATION_CREDENTIALS,
     SHEETS_IMPERSONATE_SA,
     SPREADSHEET_ID,
     TOPICS_ENABLED,
+    TOPICS_NEWS_ENABLED,
     WP_APP_PASSWORD,
     WP_CATEGORY_IDS,
     WP_PUBLISH_ENABLED,
@@ -141,15 +148,38 @@ class PortfolioDataCollector:
             print("  ブログ埋め込みエクスポート: 有効")
 
     def _resolve_topics(self, report_data: dict, year: int, month: int) -> None:
-        """有効時のみ DB から候補を再計算し、失敗時は候補なしで続ける。"""
-        if not TOPICS_ENABLED:
+        """有効なソースだけから候補を作る。DB 由来と開示由来は独立に失敗を許す。"""
+        if not (TOPICS_ENABLED or TOPICS_NEWS_ENABLED):
             return
-        try:
-            candidates = detect_db_topics(report_data, self.db_writer, year, month)
-            report_data["topics"] = render_topics_markdown(candidates)
-        except Exception as e:
+        candidates: list[dict] = []
+        if TOPICS_ENABLED:
+            try:
+                candidates += detect_db_topics(
+                    report_data, self.db_writer, year, month
+                )
+            except Exception as e:
+                print(f"  トピックス候補の生成に失敗（{year}-{month:02d}）: {e}")
+        if TOPICS_NEWS_ENABLED:
+            try:
+                candidates += detect_news_topics(
+                    report_data,
+                    year,
+                    month,
+                    edgar_user_agent=EDGAR_USER_AGENT,
+                )
+            except Exception as e:
+                print(f"  開示由来の候補の生成に失敗（{year}-{month:02d}）: {e}")
+                candidates.append(
+                    notice_candidate(
+                        year,
+                        month,
+                        [f"適時開示の取得処理が失敗しました（{type(e).__name__}）。"],
+                    )
+                )
+        if candidates:
+            report_data["topics"] = render_topics_markdown(order_topics(candidates))
+        else:
             report_data.pop("topics", None)
-            print(f"  トピックス候補の生成に失敗しました（{year}-{month:02d}）: {e}")
 
     def collect_and_publish(self, year: int, month: int) -> bool:
         """月次バッチ: データ収集 → ブログ生成

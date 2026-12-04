@@ -62,6 +62,8 @@ my-service-account.json
 
 # Drizzle マイグレーション台帳は追跡する（db:migrate に必須）
 !portfolio-dashboard/server/drizzle/migrations/meta/*.json
+# collector のテスト用フィクスチャ（公開 API の実データ抜粋。秘密情報は含まない）
+!portfolio-dashboard/collector/tests/fixtures/**/*.json
 
 # SQLite 実データと collector 生成物はコミットしない
 portfolio-dashboard/data/*.db

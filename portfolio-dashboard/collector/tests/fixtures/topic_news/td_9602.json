@@ -1,0 +1,23 @@
+{
+ "total_count": 300,
+ "items": [
+  {
+   "Tdnet": {
+    "id": "1285480",
+    "pubdate": "2026-10-15 15:30:00",
+    "company_code": "96020",
+    "company_name": "東宝",
+    "title": "2027年２月期　第２四半期（中間期）決算短信〔日本基準〕（連結）",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261014550891.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/081220261014550891.zip",
+    "markets_string": "東福",
+    "update_history": null
+   }
+  }
+ ]
+}

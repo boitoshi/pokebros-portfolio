@@ -1,0 +1,23 @@
+{
+ "total_count": 145,
+ "items": [
+  {
+   "Tdnet": {
+    "id": "1281390",
+    "pubdate": "2026-09-18 15:30:00",
+    "company_code": "43820",
+    "company_name": "ＨＥＲＯＺ",
+    "title": "譲渡制限付株式報酬としての新株式の払込完了に関するお知らせ",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120260918538542.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  }
+ ]
+}

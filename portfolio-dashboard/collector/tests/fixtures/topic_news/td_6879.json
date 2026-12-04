@@ -1,0 +1,23 @@
+{
+ "total_count": 300,
+ "items": [
+  {
+   "Tdnet": {
+    "id": "1193217",
+    "pubdate": "2025-09-26 15:30:00",
+    "company_code": "68790",
+    "company_name": "ＩＭＡＧＩＣＡ　Ｇ",
+    "title": "当社株式の上場廃止のお知らせ",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120250925562636.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  }
+ ]
+}

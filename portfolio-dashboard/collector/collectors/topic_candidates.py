@@ -1,11 +1,50 @@
 """月次ブログ用に SQLite の記録からトピックス候補を作る。"""
 
+import re
 from calendar import monthrange
 from datetime import date
 from decimal import Decimal
+from urllib.parse import urlsplit
 
 from .db_writer import DbWriter
 from .template_engine import escape_markdown
+
+# 候補のリンクに使ってよいホスト（https のみ）。適時開示と SEC の一次資料に限る
+ALLOWED_LINK_HOSTS = frozenset({"www.release.tdnet.info", "www.sec.gov"})
+_SAFE_URL_CHARS = re.compile(r"^[A-Za-z0-9._~:/?#@!$&+,;=%-]+$")
+
+# 候補の並び順（小さいほど先）。同じ順位の中では元の並びを保つ
+_KIND_ORDER = {
+    "first_purchase": 0,
+    "purchase": 0,
+    "anniversary": 1,
+    "dividend": 2,
+    "dividend_check": 3,
+    "disclosure": 4,
+    "watchlist_disclosures": 5,
+    "source_notice": 6,
+    "year_end": 7,
+}
+
+
+def safe_url(value: object) -> str | None:
+    """許可したホストの https URL だけを返す。それ以外は None。"""
+    if not isinstance(value, str) or not _SAFE_URL_CHARS.match(value):
+        return None
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        return None
+    if parts.scheme != "https" or parts.hostname not in ALLOWED_LINK_HOSTS:
+        return None
+    if parts.username or parts.password or parts.port:
+        return None
+    return value
+
+
+def order_topics(candidates: list[dict]) -> list[dict]:
+    """買付・周年・配当・配当漏れ→保有銘柄の開示→ウォッチリスト→注意→年末の順に並べる。"""
+    return sorted(candidates, key=lambda c: _KIND_ORDER.get(c.get("kind"), 99))
 
 
 def _purchase_date(value: object) -> date | None:
@@ -37,6 +76,38 @@ def _purchase_fact(day: date, row: dict, currency: str) -> str:
         if rate is not None:
             price += f"、為替は1 {currency} = {_number(rate)}円"
     return f"{day.isoformat()}に{_number(row['shares'])}株（単価: {price}）"
+
+
+def _dividend_checks(
+    report_data: dict, db: DbWriter, year: int, month: int
+) -> list[dict]:
+    """前年の同じ月に配当の記録があり、対象月に記録がない保有銘柄を返す。"""
+    previous = {}
+    for row in db.get_dividends_for_month(year - 1, month):
+        previous.setdefault(row["code"], row["date"])
+    if not previous:
+        return []
+    current = {row["code"] for row in db.get_dividends_for_month(year, month)}
+    checks = []
+    for holding in report_data.get("holdings", []):
+        code = holding["symbol"]
+        if code not in previous or code in current:
+            continue
+        name = holding.get("name") or code
+        checks.append(
+            {
+                "kind": "dividend_check",
+                "code": code,
+                "date": date(year, month, monthrange(year, month)[1]).isoformat(),
+                "title": f"{name}の配当の記録を確認（公開前に削除）",
+                "fact": (
+                    f"{name}は前年に{previous[code]}の受取配当の記録があります。"
+                    "今月の記録はありません。"
+                ),
+                "question": "入力漏れではないか、受取通知で確認してください。",
+            }
+        )
+    return checks
 
 
 def detect_db_topics(
@@ -115,7 +186,8 @@ def detect_db_topics(
         }
         for row in db.get_dividends_for_month(year, month)
     ]
-    candidates = purchases + anniversaries + dividends
+    checks = _dividend_checks(report_data, db, year, month)
+    candidates = purchases + anniversaries + dividends + checks
     if month == 12:
         candidates.append(
             {
@@ -130,14 +202,25 @@ def detect_db_topics(
     return candidates
 
 
+def _render_item(item: dict) -> str:
+    """箇条書き1行。URL が許可外ならリンクにせず文言だけを出す。"""
+    text = escape_markdown(item["text"])
+    url = safe_url(item.get("url"))
+    return f"- [{text}]({url})" if url else f"- {text}"
+
+
 def render_topics_markdown(candidates: list[dict]) -> str:
-    """候補ごとに見出し・事実・任意の問いを Markdown にする。"""
+    """候補ごとに見出し・事実・出典の箇条書き・注記・任意の問いを Markdown にする。"""
     sections = []
     for candidate in candidates:
         paragraphs = [
             f"### {escape_markdown(candidate['title'])}",
             escape_markdown(candidate["fact"]),
         ]
+        if items := candidate.get("items"):
+            paragraphs.append("\n".join(_render_item(item) for item in items))
+        if note := candidate.get("note"):
+            paragraphs.append(escape_markdown(note))
         if question := candidate.get("question"):
             paragraphs.append(escape_markdown(question))
         sections.append("\n\n".join(paragraphs))

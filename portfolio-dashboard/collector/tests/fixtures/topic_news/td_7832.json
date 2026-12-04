@@ -1,0 +1,77 @@
+{
+ "total_count": 300,
+ "items": [
+  {
+   "Tdnet": {
+    "id": "1291451",
+    "pubdate": "2026-11-10 12:00:00",
+    "company_code": "78320",
+    "company_name": "バンダイナムコ",
+    "title": "2027年３月期  第２四半期（中間期）決算短信〔日本基準〕（連結）",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261110570341.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/081220261110570341.zip",
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1291452",
+    "pubdate": "2026-11-10 12:00:00",
+    "company_code": "78320",
+    "company_name": "バンダイナムコ",
+    "title": "2027年3月期第２四半期連結累計期間業績予想数値と実績値の差異及び通期連結業績予想修正のお知らせ",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261110570344.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/091220261110570344.zip",
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1291453",
+    "pubdate": "2026-11-10 12:00:00",
+    "company_code": "78320",
+    "company_name": "バンダイナムコ",
+    "title": "連結子会社の解散及び清算に関するお知らせ",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261110570351.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1271109",
+    "pubdate": "2026-08-06 11:35:00",
+    "company_code": "78320",
+    "company_name": "バンダイナムコ",
+    "title": "2027年３月期  第１四半期決算短信〔日本基準〕（連結）",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120260806511256.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/081220260806511256.zip",
+    "markets_string": "東",
+    "update_history": null
+   }
+  }
+ ]
+}

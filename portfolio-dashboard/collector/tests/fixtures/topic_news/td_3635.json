@@ -1,0 +1,41 @@
+{
+ "total_count": 294,
+ "items": [
+  {
+   "Tdnet": {
+    "id": "1298641",
+    "pubdate": "2026-11-30 16:00:00",
+    "company_code": "36350",
+    "company_name": "コーエーテクモ",
+    "title": "ストック・オプション（第13回新株予約権）の付与に関するお知らせ",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261125585908.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1286782",
+    "pubdate": "2026-10-26 16:00:00",
+    "company_code": "36350",
+    "company_name": "コーエーテクモ",
+    "title": "令和９年３月期 第２四半期（中間期）決算短信〔日本基準〕（連結）",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261023554911.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/081220261023554911.zip",
+    "markets_string": "東",
+    "update_history": null
+   }
+  }
+ ]
+}

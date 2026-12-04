@@ -1,0 +1,95 @@
+{
+ "total_count": 300,
+ "items": [
+  {
+   "Tdnet": {
+    "id": "1290809",
+    "pubdate": "2026-11-09 10:15:00",
+    "company_code": "94130",
+    "company_name": "テレ東ＨＤ",
+    "title": "（訂正）「2027年3月期（2026 年度）第2四半期（中間期）決算補足資料」の一部訂正について",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261109568708.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1289991",
+    "pubdate": "2026-11-05 16:00:00",
+    "company_code": "94130",
+    "company_name": "テレ東ＨＤ",
+    "title": "2027年3月期 第2四半期決算短信〔日本基準〕(連結)",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261104564468.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/081220261104564468.zip",
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1289992",
+    "pubdate": "2026-11-05 16:00:00",
+    "company_code": "94130",
+    "company_name": "テレ東ＨＤ",
+    "title": "2027年3月期 通期業績予想の修正に関するお知らせ",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261105565962.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1289993",
+    "pubdate": "2026-11-05 16:00:00",
+    "company_code": "94130",
+    "company_name": "テレ東ＨＤ",
+    "title": "2027年3月期（2026年度）第２四半期（中間期）決算補足資料",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120261105565918.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  },
+  {
+   "Tdnet": {
+    "id": "1279691",
+    "pubdate": "2026-09-08 16:00:00",
+    "company_code": "94130",
+    "company_name": "テレ東ＨＤ",
+    "title": "当社の「その他の関係会社」の決算に関するお知らせ",
+    "document_url": "https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/140120260908533082.pdf",
+    "url_report_type_summary": null,
+    "url_report_type_fs_consolidated": null,
+    "url_report_type_fs_non_consolidated": null,
+    "url_report_type_earnings_forecast": null,
+    "url_report_type_expected_dividends": null,
+    "url_xbrl": null,
+    "markets_string": "東",
+    "update_history": null
+   }
+  }
+ ]
+}
