@@ -5,6 +5,7 @@ import { Hono } from "hono";
 import { db } from "../db/index.js";
 import { monthlyPnl, wpPosts } from "../db/schema.js";
 import { buildReportData } from "../services/reportData.js";
+import { stripDraftOnlySections } from "../services/reportMarkdown.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -98,6 +99,7 @@ app.get("/:year/:month/data", (c) => {
 });
 
 // GET /:year/:month → 指定月のレポート内容（Markdown テキスト）
+// ブログ下書きの書き手向けセクション（トピックス候補）は取り除いて返す
 app.get("/:year/:month", (c) => {
   const year = parseInt(c.req.param("year"), 10);
   const month = parseInt(c.req.param("month"), 10);
@@ -118,7 +120,7 @@ app.get("/:year/:month", (c) => {
     return c.json({ error: "Report not found" }, 404);
   }
 
-  return c.json({ year, month, content });
+  return c.json({ year, month, content: stripDraftOnlySections(content) });
 });
 
 export { app as reportsRoute };
