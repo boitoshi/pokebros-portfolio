@@ -52,7 +52,7 @@ portfolio-dashboard/
 |---|---|
 | GET /api/dashboard | 既存 kpi/allocation/latestProfits ＋ **stocks[]・totalHistory・usdJpy**（新デザイン用。形状の正は `server/src/services/reportData.ts`）。latest_pnl の最終取引日が monthly_pnl 最新月より後なら `services/liveSnapshot.ts` が最新値を重ね、各配列の末尾に当月1点を足して `asOf`（YYYY-MM-DD）を返す。重ねないときは `asOf: null` |
 | GET /api/reports/:year/:month/data | 月次レポートデータ（portfolio.json 形状）。該当月なしは 404 → client は Markdown 表示にフォールバック |
-| GET /api/reports/:year/:month | 従来の Markdown レポート（維持） |
+| GET /api/reports/:year/:month | 従来の Markdown レポート（維持）。ブログ下書きの書き手向けセクション（トピックス候補 `native-topics`）は取り除いて返す（`services/reportMarkdown.ts`）。サイトは事実の置き場なので、下書き専用の材料は出さない |
 | GET /api/reports | 一覧は DB（monthly_pnl の月）＋ blog_draft ファイルの和集合。各項目に `wpUrl`（wp_posts 由来、無ければ null）。filename は廃止 |
 | GET /api/dividend | date 降順ソート、各行に stock_meta 由来の `color` 付与（未登録はフォールバック色）。外貨系フィールドは日本株で null |
 | その他 /api/portfolio, /history, /currency, /benchmark, /exposure | 変更なし |

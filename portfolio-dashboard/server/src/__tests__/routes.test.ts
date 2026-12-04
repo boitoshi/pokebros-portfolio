@@ -1,5 +1,6 @@
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -297,5 +298,36 @@ describe("API routes", () => {
     // 200 または 404（ファイル存在有無による）— ステータスは問わず形状のみ確認
     const body = await res.json();
     expect(body).toBeDefined();
+  });
+
+  it("GET /api/reports/2025/3 → 下書きのトピックス候補はサイトに返さない", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "reports-"));
+    writeFileSync(
+      join(dir, "blog_draft_2025_03.md"),
+      [
+        "今月の振り返り",
+        "<!-- pokebros-monthly-section:start:native-topics -->",
+        "## トピックス候補",
+        "### 取得できなかったソースと取りこぼしの注意（公開前に削除）",
+        "<!-- pokebros-monthly-section:end:native-topics -->",
+        "## 関連リンク",
+        "",
+      ].join("\n"),
+    );
+    const previous = process.env.REPORTS_DIR;
+    process.env.REPORTS_DIR = dir;
+    try {
+      const res = await app.request("/api/reports/2025/3");
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as { content: string };
+      expect(body.content).toContain("今月の振り返り");
+      expect(body.content).toContain("## 関連リンク");
+      expect(body.content).not.toContain("トピックス候補");
+      expect(body.content).not.toContain("公開前に削除");
+    } finally {
+      if (previous === undefined) delete process.env.REPORTS_DIR;
+      else process.env.REPORTS_DIR = previous;
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
